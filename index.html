@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SpecScan - PC Specifications Reader</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #0f0f23, #1a1a2e, #16213e);
+            color: #e2e8f0;
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            background: rgba(15, 15, 35, 0.9);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid #334155;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            padding: 16px 0;
+            margin-bottom: 32px;
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #60a5fa;
+        }
+
+        .logo p {
+            color: #94a3b8;
+            font-size: 0.9rem;
+        }
+
+        .actions {
+            display: flex;
+            gap: 12px;
+        }
+
+        .btn {
+            background: rgba(59, 130, 246, 0.1);
+            border: 1px solid #3b82f6;
+            color: #60a5fa;
+            padding: 8px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.875rem;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none;
+        }
+
+        .btn:hover {
+            background: rgba(59, 130, 246, 0.2);
+            transform: translateY(-1px);
+        }
+
+        .overview-card {
+            background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+            border-radius: 16px;
+            padding: 32px;
+            margin-bottom: 32px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3);
+        }
+
+        .overview-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .device-info {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .device-icon {
+            width: 48px;
+            height: 48px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+
+        .device-details h2 {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .device-details p {
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        .badge {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: 500;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .specs-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 24px;
+            margin-bottom: 32px;
+        }
+
+        .spec-card {
+            background: rgba(15, 15, 35, 0.8);
+            border: 1px solid #334155;
+            border-radius: 16px;
+            padding: 24px;
+            backdrop-filter: blur(10px);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .spec-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.4);
+        }
+
+        .spec-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .spec-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+
+        .spec-icon.display { background: linear-gradient(135deg, #3b82f6, #1d4ed8); }
+        .spec-icon.cpu { background: linear-gradient(135deg, #10b981, #059669); }
+        .spec-icon.gpu { background: linear-gradient(135deg, #8b5cf6, #7c3aed); }
+        .spec-icon.memory { background: linear-gradient(135deg, #f59e0b, #d97706); }
+        .spec-icon.network { background: linear-gradient(135deg, #ef4444, #dc2626); }
+        .spec-icon.battery { background: linear-gradient(135deg, #84cc16, #65a30d); }
+        .spec-icon.storage { background: linear-gradient(135deg, #06b6d4, #0891b2); }
+        .spec-icon.audio { background: linear-gradient(135deg, #ec4899, #db2777); }
+
+        .spec-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #f1f5f9;
+        }
+
+        .spec-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(51, 65, 85, 0.5);
+        }
+
+        .spec-item:last-child {
+            border-bottom: none;
+        }
+
+        .spec-label {
+            color: #94a3b8;
+            font-size: 0.9rem;
+        }
+
+        .spec-value {
+            color: #f1f5f9;
+            font-weight: 500;
+            font-size: 0.9rem;
+            text-align: right;
+            max-width: 60%;
+            word-break: break-word;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: rgba(51, 65, 85, 0.5);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 8px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #3b82f6, #60a5fa);
+            border-radius: 4px;
+            transition: width 0.3s ease;
+        }
+
+        .user-agent-card {
+            background: rgba(15, 15, 35, 0.8);
+            border: 1px solid #334155;
+            border-radius: 16px;
+            padding: 24px;
+            backdrop-filter: blur(10px);
+        }
+
+        .user-agent-text {
+            background: rgba(51, 65, 85, 0.3);
+            padding: 16px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.8rem;
+            color: #94a3b8;
+            word-break: break-all;
+            line-height: 1.4;
+        }
+
+        .loading {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 60vh;
+            gap: 20px;
+        }
+
+        .spinner {
+            width: 48px;
+            height: 48px;
+            border: 4px solid rgba(59, 130, 246, 0.2);
+            border-top: 4px solid #3b82f6;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error {
+            text-align: center;
+            color: #ef4444;
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid #ef4444;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+
+        @media (max-width: 768px) {
+            .container { padding: 16px; }
+            .overview-content { text-align: center; }
+            .specs-grid { grid-template-columns: 1fr; gap: 16px; }
+            .spec-card { padding: 20px; }
+            .overview-card { padding: 24px; }
+            .device-details h2 { font-size: 1.5rem; }
+            .actions { flex-direction: column; width: 100%; }
+            .btn { justify-content: center; }
+        }
+
+        .tooltip {
+            position: relative;
+            cursor: help;
+        }
+
+        .tooltip:hover::after {
+            content: attr(data-tooltip);
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.9);
+            color: white;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            white-space: nowrap;
+            z-index: 1000;
+        }
+
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-content">
+            <div class="logo">
+                <div class="device-icon">💻</div>
+                <div>
+                    <h1>SpecScan</h1>
+                    <p>PC Specifications Reader</p>
+                </div>
+            </div>
+            <div class="actions">
+                <button class="btn" onclick="copySpecs()" id="copyBtn">
+                    📋 <span>Copy Specs</span>
+                </button>
+                <button class="btn" onclick="downloadSpecs()">
+                    💾 <span>Export JSON</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div id="loading" class="loading">
+            <div class="spinner"></div>
+            <h3>Scanning PC Specifications...</h3>
+            <p>Analyzing your system hardware and software...</p>
+        </div>
+
+        <div id="content" class="hidden">
+            <div class="overview-card">
+                <div class="overview-content">
+                    <div class="device-info">
+                        <div class="device-icon" id="platformIcon">💻</div>
+                        <div class="device-details">
+                            <h2 id="deviceName">Unknown PC</h2>
+                            <p id="browserInfo">Loading...</p>
+                        </div>
+                    </div>
+                    <div class="badge" id="languageBadge">en-US</div>
+                </div>
+            </div>
+
+            <div class="specs-grid" id="specsGrid">
+                <!-- Specs will be populated here -->
+            </div>
+
+            <div class="user-agent-card">
+                <div class="spec-header">
+                    <div class="spec-icon display">🌐</div>
+                    <h3 class="spec-title">User Agent String</h3>
+                </div>
+                <div class="user-agent-text" id="userAgentText">Loading...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class PCSpecsReader {
+            constructor() {
+                this.specs = {};
+                this.init();
+            }
+
+            async init() {
+                try {
+                    await this.collectSpecs();
+                    this.renderSpecs();
+                    document.getElementById('loading').classList.add('hidden');
+                    document.getElementById('content').classList.remove('hidden');
+                } catch (error) {
+                    console.error('Error collecting specs:', error);
+                    this.showError('Failed to collect PC specifications');
+                }
+            }
+
+            async collectSpecs() {
+                // Basic browser and platform info
+                this.specs.platform = navigator.platform;
+                this.specs.userAgent = navigator.userAgent;
+                this.specs.language = navigator.language;
+                this.specs.cookieEnabled = navigator.cookieEnabled;
+                this.specs.onLine = navigator.onLine;
+                this.specs.hardwareConcurrency = navigator.hardwareConcurrency;
+
+                // Screen and display
+                this.specs.screen = {
+                    width: screen.width,
+                    height: screen.height,
+                    availWidth: screen.availWidth,
+                    availHeight: screen.availHeight,
+                    colorDepth: screen.colorDepth,
+                    pixelDepth: screen.pixelDepth,
+                    orientation: screen.orientation?.type || 'unknown'
+                };
+
+                this.specs.window = {
+                    innerWidth: window.innerWidth,
+                    innerHeight: window.innerHeight,
+                    outerWidth: window.outerWidth,
+                    outerHeight: window.outerHeight,
+                    devicePixelRatio: window.devicePixelRatio
+                };
+
+                // Browser detection
+                this.specs.browser = this.detectBrowser();
+
+                // Memory information
+                if (performance.memory) {
+                    this.specs.memory = {
+                        used: Math.round(performance.memory.usedJSHeapSize / 1024 / 1024),
+                        total: Math.round(performance.memory.totalJSHeapSize / 1024 / 1024),
+                        limit: Math.round(performance.memory.jsHeapSizeLimit / 1024 / 1024)
+                    };
+                }
+
+                // GPU information
+                this.specs.gpu = this.getGPUInfo();
+
+                // Network information
+                const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+                if (connection) {
+                    this.specs.connection = {
+                        type: connection.type || 'unknown',
+                        effectiveType: connection.effectiveType || 'unknown',
+                        downlink: connection.downlink || 0,
+                        downlinkMax: connection.downlinkMax || 0,
+                        rtt: connection.rtt || 0,
+                        saveData: connection.saveData || false
+                    };
+                }
+
+                // Battery information
+                try {
+                    if (navigator.getBattery) {
+                        const battery = await navigator.getBattery();
+                        this.specs.battery = {
+                            level: Math.round(battery.level * 100),
+                            charging: battery.charging,
+                            chargingTime: battery.chargingTime,
+                            dischargingTime: battery.dischargingTime
+                        };
+                    }
+                } catch (error) {
+                    console.warn('Battery API not available:', error);
+                }
+
+                // Audio information
+                try {
+                    const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                    this.specs.audio = {
+                        sampleRate: audioContext.sampleRate,
+                        state: audioContext.state,
+                        maxChannelCount: audioContext.destination.maxChannelCount
+                    };
+                    audioContext.close();
+                } catch (error) {
+                    console.warn('Audio Context not available:', error);
+                }
+
+                // Storage estimation
+                try {
+                    if (navigator.storage && navigator.storage.estimate) {
+                        const storageEstimate = await navigator.storage.estimate();
+                        this.specs.storage = {
+                            quota: storageEstimate.quota ? Math.round(storageEstimate.quota / 1024 / 1024 / 1024) : 'Unknown',
+                            usage: storageEstimate.usage ? Math.round(storageEstimate.usage / 1024 / 1024) : 'Unknown'
+                        };
+                    }
+                } catch (error) {
+                    console.warn('Storage API not available:', error);
+                }
+
+                // Permissions
+                this.specs.permissions = await this.checkPermissions();
+
+                // Timezone
+                this.specs.timezone = {
+                    name: Intl.DateTimeFormat().resolvedOptions().timeZone,
+                    offset: new Date().getTimezoneOffset()
+                };
+
+                // Performance timing
+                if (performance.timing) {
+                    const timing = performance.timing;
+                    this.specs.pageLoad = {
+                        domContentLoaded: timing.domContentLoadedEventEnd - timing.navigationStart,
+                        loadComplete: timing.loadEventEnd - timing.navigationStart,
+                        domReady: timing.domComplete - timing.navigationStart
+                    };
+                }
+
+                // Additional PC-specific checks
+                this.specs.webgl = this.getWebGLInfo();
+                this.specs.canvas = this.getCanvasInfo();
+                this.specs.features = this.checkFeatureSupport();
+            }
+
+            detectBrowser() {
+                const ua = navigator.userAgent;
+                let browserName = 'Unknown';
+                let version = 'Unknown';
+
+                if (ua.includes('Chrome') && !ua.includes('Edg')) {
+                    browserName = 'Chrome';
+                    const match = ua.match(/Chrome\/(\d+\.?\d*)/);
+                    version = match ? match[1] : 'Unknown';
+                } else if (ua.includes('Firefox')) {
+                    browserName = 'Firefox';
+                    const match = ua.match(/Firefox\/(\d+\.?\d*)/);
+                    version = match ? match[1] : 'Unknown';
+                } else if (ua.includes('Safari') && !ua.includes('Chrome')) {
+                    browserName = 'Safari';
+                    const match = ua.match(/Version\/(\d+\.?\d*)/);
+                    version = match ? match[1] : 'Unknown';
+                } else if (ua.includes('Edg')) {
+                    browserName = 'Edge';
+                    const match = ua.match(/Edg\/(\d+\.?\d*)/);
+                    version = match ? match[1] : 'Unknown';
+                }
+
+                return { name: browserName, version };
+            }
+
+            getGPUInfo() {
+                try {
+                    const canvas = document.createElement('canvas');
+                    const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
+                    
+                    if (gl) {
+                        const debugInfo = gl.getExtension('WEBGL_debug_renderer_info');
+                        if (debugInfo) {
+                            return {
+                                vendor: gl.getParameter(debugInfo.UNMASKED_VENDOR_WEBGL),
+                                renderer: gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL),
+                                version: gl.getParameter(gl.VERSION),
+                                shadingLanguageVersion: gl.getParameter(gl.SHADING_LANGUAGE_VERSION)
+                            };
+                        }
+                    }
+                } catch (error) {
+                    console.warn('Could not get GPU info:', error);
+                }
+                
+                return { vendor: 'Unknown', renderer: 'Unknown' };
+            }
+
+            getWebGLInfo() {
+                try {
+                    const canvas = document.createElement('canvas');
+                    const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
+                    
+                    if (gl) {
+                        return {
+                            version: gl.getParameter(gl.VERSION),
+                            shadingLanguageVersion: gl.getParameter(gl.SHADING_LANGUAGE_VERSION),
+                            vendor: gl.getParameter(gl.VENDOR),
+                            renderer: gl.getParameter(gl.RENDERER),
+                            maxTextureSize: gl.getParameter(gl.MAX_TEXTURE_SIZE),
+                            maxViewportDims: gl.getParameter(gl.MAX_VIEWPORT_DIMS),
+                            supportedExtensions: gl.getSupportedExtensions()
+                        };
+                    }
+                } catch (error) {
+                    console.warn('WebGL not available:', error);
+                }
+                
+                return null;
+            }
+
+            getCanvasInfo() {
+                try {
+                    const canvas = document.createElement('canvas');
+                    const ctx = canvas.getContext('2d');
+                    
+                    if (ctx) {
+                        return {
+                            maxWidth: 32767, // Typical max
+                            maxHeight: 32767,
+                            supported: true
+                        };
+                    }
+                } catch (error) {
+                    console.warn('Canvas not available:', error);
+                }
+                
+                return { supported: false };
+            }
+
+            checkFeatureSupport() {
+                return {
+                    localStorage: typeof Storage !== 'undefined',
+                    sessionStorage: typeof Storage !== 'undefined',
+                    indexedDB: 'indexedDB' in window,
+                    webWorkers: typeof Worker !== 'undefined',
+                    webSockets: 'WebSocket' in window,
+                    geolocation: 'geolocation' in navigator,
+                    pushNotifications: 'serviceWorker' in navigator && 'PushManager' in window,
+                    mediaDevices: 'mediaDevices' in navigator,
+                    webRTC: 'RTCPeerConnection' in window,
+                    webGL: this.specs.webgl !== null,
+                    webAudio: 'AudioContext' in window || 'webkitAudioContext' in window,
+                    touchEvents: 'ontouchstart' in window,
+                    deviceMotion: 'DeviceMotionEvent' in window,
+                    fullscreen: 'requestFullscreen' in document.documentElement
+                };
+            }
+
+            async checkPermissions() {
+                const permissions = {};
+                const permissionNames = ['geolocation', 'camera', 'microphone', 'notifications'];
+                
+                for (const name of permissionNames) {
+                    try {
+                        if ('permissions' in navigator) {
+                            const result = await navigator.permissions.query({ name });
+                            permissions[name] = result.state;
+                        } else {
+                            permissions[name] = 'unavailable';
+                        }
+                    } catch (error) {
+                        permissions[name] = 'unknown';
+                    }
+                }
+                
+                return permissions;
+            }
+
+            renderSpecs() {
+                // Update overview
+                document.getElementById('deviceName').textContent = this.getPlatformName();
+                document.getElementById('browserInfo').textContent = `${this.specs.browser.name} ${this.specs.browser.version}`;
+                document.getElementById('languageBadge').textContent = this.specs.language;
+                document.getElementById('userAgentText').textContent = this.specs.userAgent;
+
+                // Render spec cards
+                const specsGrid = document.getElementById('specsGrid');
+                specsGrid.innerHTML = '';
+
+                // Display specs
+                specsGrid.appendChild(this.createSpecCard('Display', 'display', '🖥️', [
+                    ['Resolution', `${this.specs.screen.width} × ${this.specs.screen.height}`],
+                    ['Available Area', `${this.specs.screen.availWidth} × ${this.specs.screen.availHeight}`],
+                    ['Color Depth', `${this.specs.screen.colorDepth}-bit`],
+                    ['Pixel Depth', `${this.specs.screen.pixelDepth}-bit`],
+                    ['Pixel Ratio', `${this.specs.window.devicePixelRatio}x`],
+                    ['Orientation', this.specs.screen.orientation]
+                ]));
+
+                // CPU/Performance specs
+                specsGrid.appendChild(this.createSpecCard('CPU & Performance', 'cpu', '⚡', [
+                    ['CPU Cores', this.specs.hardwareConcurrency || 'Unknown'],
+                    ['Platform', this.specs.platform],
+                    ['Online Status', this.specs.onLine ? 'Online' : 'Offline'],
+                    ['Cookies Enabled', this.specs.cookieEnabled ? 'Yes' : 'No'],
+                    ...(this.specs.pageLoad ? [
+                        ['DOM Load Time', `${this.specs.pageLoad.domContentLoaded}ms`],
+                        ['Page Load Time', `${this.specs.pageLoad.loadComplete}ms`]
+                    ] : [])
+                ]));
+
+                // Memory specs
+                if (this.specs.memory) {
+                    const memoryUsagePercent = (this.specs.memory.used / this.specs.memory.limit) * 100;
+                    specsGrid.appendChild(this.createSpecCard('Memory', 'memory', '🧠', [
+                        ['Memory Used', `${this.specs.memory.used} MB`],
+                        ['Memory Total', `${this.specs.memory.total} MB`],
+                        ['Memory Limit', `${this.specs.memory.limit} MB`],
+                        ['Usage', `${memoryUsagePercent.toFixed(1)}%`, memoryUsagePercent]
+                    ]));
+                }
+
+                // GPU specs
+                specsGrid.appendChild(this.createSpecCard('Graphics (GPU)', 'gpu', '🎮', [
+                    ['Vendor', this.specs.gpu.vendor || 'Unknown'],
+                    ['Renderer', this.specs.gpu.renderer || 'Unknown'],
+                    ...(this.specs.gpu.version ? [['WebGL Version', this.specs.gpu.version]] : []),
+                    ...(this.specs.gpu.shadingLanguageVersion ? [['Shading Language', this.specs.gpu.shadingLanguageVersion]] : [])
+                ]));
+
+                // Network specs
+                if (this.specs.connection) {
+                    specsGrid.appendChild(this.createSpecCard('Network', 'network', '📡', [
+                        ['Connection Type', this.specs.connection.type],
+                        ['Effective Type', this.specs.connection.effectiveType],
+                        ['Downlink Speed', `${this.specs.connection.downlink} Mbps`],
+                        ['Round Trip Time', `${this.specs.connection.rtt}ms`],
+                        ['Data Saver', this.specs.connection.saveData ? 'On' : 'Off']
+                    ]));
+                }
+
+                // Battery specs
+                if (this.specs.battery) {
+                    specsGrid.appendChild(this.createSpecCard('Battery', 'battery', '🔋', [
+                        ['Battery Level', `${this.specs.battery.level}%`, this.specs.battery.level],
+                        ['Charging Status', this.specs.battery.charging ? 'Charging' : 'Not Charging'],
+                        ['Charging Time', this.specs.battery.chargingTime === Infinity ? 'N/A' : `${Math.round(this.specs.battery.chargingTime / 60)}min`],
+                        ['Discharge Time', this.specs.battery.dischargingTime === Infinity ? 'N/A' : `${Math.round(this.specs.battery.dischargingTime / 60)}min`]
+                    ]));
+                }
+
+                // Storage specs
+                if (this.specs.storage) {
+                    const storageUsedGB = typeof this.specs.storage.usage === 'number' ? (this.specs.storage.usage / 1024).toFixed(2) : this.specs.storage.usage;
+                    specsGrid.appendChild(this.createSpecCard('Storage', 'storage', '💾', [
+                        ['Storage Quota', `${this.specs.storage.quota} GB`],
+                        ['Storage Used', `${storageUsedGB} GB`]
+                    ]));
+                }
+
+                // Audio specs
+                if (this.specs.audio) {
+                    specsGrid.appendChild(this.createSpecCard('Audio', 'audio', '🎵', [
+                        ['Sample Rate', `${this.specs.audio.sampleRate} Hz`],
+                        ['Audio State', this.specs.audio.state],
+                        ['Max Channels', this.specs.audio.maxChannelCount]
+                    ]));
+                }
+
+                // Feature Support
+                const supportedFeatures = Object.entries(this.specs.features)
+                    .filter(([_, supported]) => supported)
+                    .map(([feature, _]) => feature.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase()));
+
+                specsGrid.appendChild(this.createSpecCard('Feature Support', 'display', '🔧', 
+                    supportedFeatures.slice(0, 8).map(feature => [feature, '✅'])
+                ));
+
+                // Timezone & Location
+                specsGrid.appendChild(this.createSpecCard('Timezone & Location', 'display', '🌍', [
+                    ['Timezone', this.specs.timezone.name],
+                    ['UTC Offset', `${this.specs.timezone.offset / 60} hours`],
+                    ['Local Time', new Date().toLocaleString()]
+                ]));
+            }
+
+            createSpecCard(title, iconClass, emoji, specs) {
+                const card = document.createElement('div');
+                card.className = 'spec-card';
+                
+                const header = document.createElement('div');
+                header.className = 'spec-header';
+                header.innerHTML = `
+                    <div class="spec-icon ${iconClass}">${emoji}</div>
+                    <h3 class="spec-title">${title}</h3>
+                `;
+                
+                const content = document.createElement('div');
+                specs.forEach(([label, value, progress]) => {
+                    const item = document.createElement('div');
+                    item.className = 'spec-item';
+                    
+                    item.innerHTML = `
+                        <span class="spec-label">${label}</span>
+                        <span class="spec-value">${value}</span>
+                    `;
+                    
+                    if (typeof progress === 'number') {
+                        const progressBar = document.createElement('div');
+                        progressBar.className = 'progress-bar';
+                        progressBar.innerHTML = `<div class="progress-fill" style="width: ${progress}%"></div>`;
+                        item.appendChild(progressBar);
+                    }
+                    
+                    content.appendChild(item);
+                });
+                
+                card.appendChild(header);
+                card.appendChild(content);
+                return card;
+            }
+
+            getPlatformName() {
+                const ua = this.specs.userAgent.toLowerCase();
+                if (ua.includes('chrome os')) return 'Chromebook';
+                if (ua.includes('mac os')) return 'macOS Computer';
+                if (ua.includes('windows')) return 'Windows PC';
+                if (ua.includes('linux')) return 'Linux PC';
+                if (ua.includes('android')) return 'Android Device';
+                if (ua.includes('iphone') || ua.includes('ipad')) return 'iOS Device';
+                return 'Unknown Computer';
+            }
+
+            showError(message) {
+                document.getElementById('loading').innerHTML = `
+                    <div class="error">
+                        <h3>⚠️ Error</h3>
+                        <p>${message}</p>
+                    </div>
+                `;
+            }
+        }
+
+        // Global functions
+        let specsReader;
+
+        window.addEventListener('DOMContentLoaded', () => {
+            specsReader = new PCSpecsReader();
+        });
+
+        function copySpecs() {
+            if (specsReader && specsReader.specs) {
+                const specsText = JSON.stringify(specsReader.specs, null, 2);
+                navigator.clipboard.writeText(specsText).then(() => {
+                    const btn = document.getElementById('copyBtn');
+                    const originalText = btn.innerHTML;
+                    btn.innerHTML = '✅ <span>Copied!</span>';
+                    setTimeout(() => {
+                        btn.innerHTML = originalText;
+                    }, 2000);
+                }).catch(err => {
+                    alert('Failed to copy to clipboard');
+                });
+            }
+        }
+
+        function downloadSpecs() {
+            if (specsReader && specsReader.specs) {
+                const specsText = JSON.stringify(specsReader.specs, null, 2);
+                const blob = new Blob([specsText], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `pc-specs-${Date.now()}.json`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            }
+        }
+    </script>
+</body>
+</html>
